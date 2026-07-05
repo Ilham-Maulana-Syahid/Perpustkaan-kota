@@ -1,0 +1,1504 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pustaka Kota - Perpustakaan Digital Publik</title>
+    
+    <!-- Google Fonts: DM Sans & Lora -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Lora:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Firebase SDK Compat via CDN -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              navy: {
+                50: '#f4f5fa',
+                100: '#e9ebf5',
+                200: '#ccd1e8',
+                300: '#a3afd7',
+                400: '#7588c2',
+                500: '#5267aa',
+                600: '#3e4f8d',
+                700: '#323e71',
+                800: '#1e2443',
+                900: '#0f1225',  // Core Deep Navy
+                950: '#060811'
+              },
+              skyAccent: {
+                DEFAULT: '#38bdf8',
+                hover: '#0ea5e9'
+              }
+            },
+            fontFamily: {
+              sans: ['"DM Sans"', 'sans-serif'],
+              serif: ['"Lora"', 'serif']
+            }
+          }
+        }
+      }
+    </script>
+    <style>
+      body {
+        font-family: "DM Sans", sans-serif;
+        background-color: #f8fafc;
+      }
+      .font-display {
+        font-family: "Lora", serif;
+      }
+      /* Custom smooth transitions */
+      .fade-enter {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1), transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .fade-enter-active {
+        opacity: 1;
+        transform: translateY(0);
+      }
+      /* Shimmer effect for loaders */
+      .shimmer {
+        background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+        background-size: 200% 100%;
+        animation: loading-shimmer 1.5s infinite;
+      }
+      @keyframes loading-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+    </style>
+  </head>
+  <body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast-container" class="fixed top-5 right-5 z-[100] flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- ROOT LOADING STATE SCREEN -->
+    <div id="loading-screen" class="fixed inset-0 bg-navy-950 z-[90] flex flex-col items-center justify-center text-white">
+      <div class="relative flex items-center justify-center mb-6">
+        <div class="w-16 h-16 border-4 border-slate-700 border-t-skyAccent rounded-full animate-spin"></div>
+        <div class="absolute text-skyAccent">
+          <i data-lucide="book-open" class="w-6 h-6 animate-pulse"></i>
+        </div>
+      </div>
+      <h2 class="font-display text-2xl font-semibold mb-2 tracking-wide">Pustaka Kota</h2>
+      <p class="text-slate-400 text-sm tracking-wider">Menyelaraskan Koneksi Akses...</p>
+    </div>
+
+    <!-- 1. LOGIN SCREEN -->
+    <div id="login-view" class="hidden min-h-screen relative overflow-hidden bg-navy-950 text-white flex flex-col justify-between">
+      <!-- Ambient light details -->
+      <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-sky-900/20 blur-[120px] pointer-events-none"></div>
+      <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[120px] pointer-events-none"></div>
+
+      <!-- Top Header Simple -->
+      <header class="p-6 max-w-7xl mx-auto w-full flex items-center justify-between relative z-10">
+        <div class="flex items-center gap-2.5">
+          <span class="p-2 bg-gradient-to-br from-navy-800 to-navy-900 rounded-lg border border-navy-700/50 shadow-md">
+            <i data-lucide="library" class="w-6 h-6 text-skyAccent"></i>
+          </span>
+          <span class="font-display text-xl font-bold tracking-tight">Pustaka<span class="text-skyAccent">Kota</span></span>
+        </div>
+        <span class="text-xs font-mono text-slate-400 border border-slate-800 px-3 py-1.5 rounded-full bg-slate-900/40">ADMIN TERPILIH</span>
+      </header>
+
+      <!-- Center Card Form -->
+      <main class="flex-grow flex items-center justify-center p-6 relative z-10 w-full">
+        <div class="max-w-md w-full bg-navy-900/80 backdrop-blur-md rounded-2xl p-8 border border-white/10 shadow-2xl text-center fade-enter fade-enter-active">
+          <span class="inline-flex p-3 bg-sky-500/10 rounded-full text-skyAccent mb-4">
+            <i data-lucide="book-marked" class="w-8 h-8"></i>
+          </span>
+          <h1 class="font-display text-2xl font-bold tracking-tight mb-2">Pustaka Kota</h1>
+          <p class="text-slate-300 text-xs leading-relaxed mb-6">
+            Akses ribuan koleksi buku digital, penelitian ilmiah, dan literatur budaya eksklusif secara gratis.
+          </p>
+
+          <!-- Tabs for Email & Password Sign In / Sign Up -->
+          <div class="flex border-b border-white/10 mb-5 text-sm">
+            <button id="tab-signin" type="button" class="flex-1 pb-2 border-b-2 border-skyAccent text-skyAccent font-semibold transition duration-200 cursor-pointer">
+              Masuk
+            </button>
+            <button id="tab-signup" type="button" class="flex-1 pb-2 border-b-2 border-transparent text-slate-400 hover:text-slate-200 font-semibold transition duration-200 cursor-pointer">
+              Daftar
+            </button>
+          </div>
+
+          <!-- Email / Password Authentication Form -->
+          <form id="form-auth" class="space-y-4 text-left">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 uppercase mb-1 tracking-wider">Email</label>
+              <input id="auth-email" type="email" required placeholder="nama@email.com" class="w-full bg-navy-950 border border-white/10 focus:outline-none focus:ring-2 focus:ring-skyAccent text-white placeholder-slate-500 rounded-lg p-2.5 text-sm transition duration-200">
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-300 uppercase mb-1 tracking-wider">Kata Sandi</label>
+              <input id="auth-password" type="password" required placeholder="••••••••" minlength="6" class="w-full bg-navy-950 border border-white/10 focus:outline-none focus:ring-2 focus:ring-skyAccent text-white placeholder-slate-500 rounded-lg p-2.5 text-sm transition duration-200">
+            </div>
+            <button id="btn-auth-submit" type="submit" class="w-full flex items-center justify-center gap-2 bg-skyAccent hover:bg-sky-400 text-slate-950 font-bold py-2.5 px-4 rounded-lg text-xs tracking-wider uppercase transition duration-300 transform active:scale-[0.98] shadow-md cursor-pointer">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span id="txt-submit-label">Masuk Sebagai Anggota</span>
+            </button>
+          </form>
+
+          <div class="relative my-5 flex items-center justify-center">
+            <div class="absolute inset-0 flex items-center"><span class="w-full border-t border-white/10"></span></div>
+            <span class="relative px-3 bg-navy-900 text-[10px] text-slate-500 uppercase tracking-widest">Atau</span>
+          </div>
+          
+          <button id="btn-google-login" class="w-full flex items-center justify-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-medium py-2.5 px-4 rounded-lg text-xs transition duration-300 transform active:scale-[0.98] shadow-lg group cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M12.24 10.285V14.4h6.887c-.275 1.565-1.88 4.604-6.887 4.604-4.33 0-7.859-3.578-7.859-8s3.53-8 7.859-8c2.46 0 4.105 1.025 5.047 1.926l3.258-3.133C18.332 1.154 15.538 0 12.24 0 5.524 0 0 5.373 0 12s5.524 12 12.24 12c7.03 0 11.706-4.82 11.706-11.636 0-.785-.084-1.385-.188-2.08H12.24z"/>
+            </svg>
+            <span>Akses Lewat Google</span>
+          </button>
+          
+          <div class="mt-6 pt-4 border-t border-white/5 flex flex-col gap-1 items-center justify-center text-[10px] text-slate-400">
+            <div class="flex items-center gap-1.5 leading-none">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Sistem Enkripsi Data Pengguna Aktif</span>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- Bottom Simple Footer -->
+      <footer class="p-6 text-center text-xs text-slate-500 relative z-10 border-t border-white/5 bg-navy-950/50">
+        <p>&copy; 2026 Perpustakaan Digital Kota. Semua hak cipta dilindungi.</p>
+      </footer>
+    </div>
+
+
+    <!-- 1.5. EMAIL VERIFICATION SCREEN -->
+    <div id="verification-view" class="hidden min-h-screen relative overflow-hidden bg-navy-950 text-white flex flex-col justify-between">
+      <!-- Ambient light details -->
+      <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-sky-900/20 blur-[120px] pointer-events-none"></div>
+      <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/20 blur-[120px] pointer-events-none"></div>
+
+      <!-- Top Header Simple -->
+      <header class="p-6 max-w-7xl mx-auto w-full flex items-center justify-between relative z-10">
+        <div class="flex items-center gap-2.5">
+          <span class="p-2 bg-gradient-to-br from-navy-800 to-navy-900 rounded-lg border border-navy-700/50 shadow-md">
+            <i data-lucide="library" class="w-6 h-6 text-skyAccent"></i>
+          </span>
+          <span class="font-display text-xl font-bold tracking-tight">Pustaka<span class="text-skyAccent">Kota</span></span>
+        </div>
+      </header>
+
+      <!-- Center Card Form -->
+      <main class="flex-grow flex items-center justify-center p-6 relative z-10 w-full">
+        <div class="max-w-md w-full bg-navy-900/80 backdrop-blur-md rounded-2xl p-8 border border-white/10 shadow-2xl text-center">
+          <div class="relative inline-flex mb-6">
+            <div class="p-4 bg-sky-500/10 rounded-full text-skyAccent">
+              <i data-lucide="mail" class="w-10 h-10 animate-bounce"></i>
+            </div>
+            <div class="absolute -top-1 -right-1 bg-amber-500 text-white p-1 rounded-full border-2 border-navy-900">
+              <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+            </div>
+          </div>
+          
+          <h1 class="font-display text-2xl font-bold tracking-tight mb-4 animate-fade-in">Verifikasi Email Anda</h1>
+          <p class="text-slate-300 text-sm leading-relaxed mb-6">
+            Kami telah mengirimkan tautan verifikasi ke <span id="verification-user-email" class="font-semibold text-skyAccent underline"></span>.
+            <br><br>
+            Silakan periksa kotak masuk <strong>(Inbox)</strong> atau folder <strong>SPAM/Junk Mail</strong> Anda, klik tautan tersebut untuk memverifikasi akun Anda, lalu klik tombol masuk di bawah ini.
+          </p>
+
+          <button id="btn-to-login" class="w-full flex items-center justify-center gap-2 bg-skyAccent hover:bg-sky-400 text-slate-950 font-bold py-3 px-4 rounded-lg text-xs tracking-wider uppercase transition duration-300 transform active:scale-[0.98] shadow-md cursor-pointer mb-4">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Kembali ke Halaman Login</span>
+          </button>
+          
+          <p class="text-[11px] text-slate-400">
+            Belum menerima email verifikasi? Silakan tunggu beberapa saat atau periksa koneksi internet Anda.
+          </p>
+        </div>
+      </main>
+
+      <!-- Bottom Simple Footer -->
+      <footer class="p-6 text-center text-xs text-slate-500 relative z-10 border-t border-white/5 bg-navy-950/50">
+        <p>&copy; 2026 Perpustakaan Digital Kota. Semua hak cipta dilindungi.</p>
+      </footer>
+    </div>
+
+
+    <!-- 2. MAIN APP VIEW -->
+    <div id="main-view" class="hidden flex-grow flex flex-col">
+      <!-- HEADER -->
+      <header class="bg-navy-900 text-white border-b border-navy-800 shadow-md sticky top-0 z-40 transition-all duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div class="flex justify-between items-center h-16">
+            <!-- Left Brand -->
+            <div class="flex items-center gap-3">
+              <span class="p-2 bg-navy-800 rounded-lg border border-navy-700/50" onclick="resetNavigation();">
+                <i data-lucide="library" class="w-5 h-5 text-skyAccent cursor-pointer"></i>
+              </span>
+              <span class="font-display text-xl font-bold tracking-tight cursor-pointer" onclick="resetNavigation();">Pustaka<span class="text-skyAccent">Kota</span></span>
+            </div>
+
+            <!-- Right Options -->
+            <div class="flex items-center gap-4">
+              <!-- Admin Dashboard Toggle Button (Visible only to admin) -->
+              <button id="btn-admin-panel" class="hidden flex items-center gap-2 bg-sky-500/10 hover:bg-sky-500/20 text-skyAccent border border-sky-400/20 py-2 px-3.5 rounded-lg text-xs font-semibold tracking-wide uppercase transition duration-300">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+                <span id="txt-admin-toggle">Panel Admin</span>
+              </button>
+
+              <!-- Profile Dropdown Meta -->
+              <div class="flex items-center gap-3 pl-3 border-l border-navy-800">
+                <img id="user-avatar" src="" alt="Photo" class="w-9 h-9 rounded-full object-cover border-2 border-sky-400 bg-navy-800" referrerPolicy="no-referrer">
+                <div class="hidden sm:block text-left">
+                  <div class="flex items-center gap-1.5">
+                    <p id="user-name" class="text-sm font-semibold text-white truncate max-w-[120px]"></p>
+                    <span id="badge-admin" class="hidden bg-skyAccent/10 text-skyAccent border border-sky Accent/20 text-[10px] uppercase font-bold px-1.5 py-0.2 rounded">Admin</span>
+                  </div>
+                  <p id="user-email" class="text-xs text-slate-400 truncate max-w-[150px]"></p>
+                </div>
+                
+                <button id="btn-logout" class="p-2 text-slate-400 hover:text-rose-400 transition-colors" title="Keluar">
+                  <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- VIEW CONTENT HERO SECTION (Hanya tampil di Tab katalog) -->
+      <section id="banner-hero" class="bg-gradient-to-br from-navy-900 to-navy-950 text-white py-12 px-4 shadow-lg border-b border-navy-900 relative overflow-hidden">
+        <div class="absolute top-[-50%] right-[-10%] w-[40%] h-[150%] rounded-full bg-blue-950/20 blur-[100px] pointer-events-none"></div>
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-8 relative z-10">
+          <div class="max-w-2xl">
+            <span class="inline-block bg-sky-500/10 text-skyAccent border border-sky-500/20 text-xs font-semibold px-3 py-1 rounded-full mb-3 tracking-wide">PERPUSTAKAAN DIGITAL RESMI</span>
+            <h1 class="font-display text-3xl sm:text-4xl font-bold tracking-tight leading-tight mb-3">Eksplorasi Cakrawala Literasi Tanpa Batas</h1>
+            <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+              Membaca, meneliti, dan mendunduh publikasi buku-buku terbaik pilihan secara gratis dan legal. Gunakan fitur filter pencarian untuk menemukan koleksi ilmu pengetahuan Anda.
+            </p>
+          </div>
+          <!-- Real-Time Statistics Box -->
+          <div class="w-full md:max-w-md bg-navy-900/50 backdrop-blur rounded-xl p-5 border border-white/5 grid grid-cols-3 gap-4 text-center">
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Koleksi Buku</p>
+              <h3 id="stat-total-books" class="font-display text-2xl font-bold text-white">0</h3>
+            </div>
+            <div class="border-l border-white/10">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Kategori</p>
+              <h3 id="stat-total-categories" class="font-display text-2xl font-bold text-skyAccent">5</h3>
+            </div>
+            <div class="border-l border-white/10">
+              <p class="text-[10px] uppercase tracking-wider text-slate-400 mb-1">Status database</p>
+              <div id="database-status">
+                <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 justify-center mt-1">
+                  <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>AKTIF
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2.1 USER CONTENT CATALOG TAB (DEFAULT) -->
+      <main id="catalog-tab-view" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-grow">
+        <!-- Search and Categorical Filtering Block -->
+        <div class="bg-white rounded-xl shadow-sm border border-slate-100 p-5 mb-8 flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+          <!-- Search box -->
+          <div class="relative flex-grow max-w-lg">
+            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+              <i data-lucide="search" class="w-5 h-5"></i>
+            </span>
+            <input id="input-search" type="text" placeholder="Cari judul buku, penulis, atau deskripsi..." class="block w-full pl-11 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl leading-5 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white focus:border-transparent transition-all duration-300">
+          </div>
+          
+          <!-- Filter Categories List -->
+          <div class="flex flex-wrap gap-2" id="categories-filter-container">
+            <!-- Dynamic Category button insertion -->
+          </div>
+        </div>
+
+        <!-- Book Collection Area Header -->
+        <div class="flex justify-between items-center mb-6">
+          <h2 class="font-display text-2xl font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="book" class="w-6 h-6 text-navy-700"></i>
+            Daftar Koleksi Pustaka
+          </h2>
+          <span id="books-count-badge" class="bg-slate-100 text-slate-700 py-1 px-3 rounded-full text-xs font-semibold">Tampil 0 Buku</span>
+        </div>
+
+        <!-- Books Grid Container -->
+        <div id="books-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Empty Shimmer Loader state -->
+          <div class="shimmer h-[380px] rounded-2xl bg-white border border-slate-100"></div>
+          <div class="shimmer h-[380px] rounded-2xl bg-white border border-slate-100"></div>
+          <div class="shimmer h-[380px] rounded-2xl bg-white border border-slate-100"></div>
+          <div class="shimmer h-[380px] rounded-2xl bg-white border border-slate-100"></div>
+        </div>
+
+        <!-- Empty Results Alert -->
+        <div id="empty-books-state" class="hidden flex-col items-center justify-center py-16 text-center max-w-sm mx-auto">
+          <span class="p-4 bg-slate-100 text-slate-400 rounded-full mb-4">
+            <i data-lucide="package-open" class="w-10 h-10"></i>
+          </span>
+          <h3 class="font-semibold text-lg text-slate-800 mb-1">Buku Tidak Ditemukan</h3>
+          <p class="text-sm text-slate-500 mb-4">Maaf, koleksi buku berdasarkan kata kunci atau kategori terpilih belum tersedia.</p>
+          <button id="btn-clear-filters" class="text-xs text-skyAccent font-semibold hover:underline">Reset Semua Filter</button>
+        </div>
+      </main>
+
+      <!-- 2.2 ADMIN PANEL VIEW (HIDDEN BY DEFAULT) -->
+      <main id="admin-tab-view" class="hidden max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 flex-grow">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4 border-b border-slate-200 pb-4">
+          <div>
+            <h2 class="font-display text-3xl font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="sliders" class="w-7 h-7 text-navy-800"></i>
+              Manajemen Koleksi Pustaka
+            </h2>
+            <p class="text-sm text-slate-500 mt-1">Panel kendali administrator untuk memperbarui katalog literatur.</p>
+          </div>
+          <button onclick="logoutAdmin();" class="flex items-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 py-2.5 px-4 rounded-xl text-xs font-bold uppercase tracking-wider transition duration-300 transform active:scale-95 cursor-pointer shadow-sm">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Keluar Admin (Logout)</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
+          <!-- LEFT: Form Tambah Buku -->
+          <div class="bg-white rounded-xl shadow-sm border border-slate-200 py-6 px-5 sticky top-[80px]">
+            <h3 class="font-display text-lg font-semibold border-b border-slate-100 pb-3 mb-5 flex items-center gap-2">
+              <span class="p-1.5 bg-sky-100 text-sky-700 rounded">
+                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
+              </span>
+              Tambah Buku Baru
+            </h3>
+            
+            <form id="form-add-book" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Judul Buku <span class="text-rose-500">*</span></label>
+                <input id="form-title" type="text" required placeholder="Contoh: Sang Pemimpi" class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm transition-all duration-300">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Pengarang <span class="text-rose-500">*</span></label>
+                <input id="form-author" type="text" required placeholder="Contoh: Andrea Hirata" class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm transition-all duration-300">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Kategori <span class="text-rose-500">*</span></label>
+                  <select id="form-category" required class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm bg-slate-50 transition-all duration-300">
+                    <option value="" disabled selected>Pilih Kategori</option>
+                    <option value="Fiksi">Fiksi</option>
+                    <option value="Sains">Sains</option>
+                    <option value="Sejarah">Sejarah</option>
+                    <option value="Pendidikan">Pendidikan</option>
+                    <option value="Budaya">Budaya</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Tahun Terbit <span class="text-rose-500">*</span></label>
+                  <input id="form-year" type="number" required min="1000" max="2100" placeholder="Contoh: 2006" class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm transition-all duration-300">
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Link Unduh Dokumen <span class="text-rose-500">*</span></label>
+                <input id="form-download-url" type="url" required placeholder="https://example.com/download.pdf" class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm transition-all duration-300">
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Deskripsi & Sinopsis <span class="text-rose-500">*</span></label>
+                <textarea id="form-description" required rows="4" placeholder="Tulis deskripsi sinopsis buku secara singkat..." class="w-full border border-slate-200 focus:outline-none focus:ring-2 focus:ring-skyAccent focus:bg-white rounded-lg p-2.5 text-sm transition-all duration-300"></textarea>
+              </div>
+
+              <button type="submit" class="w-full bg-navy-800 hover:bg-navy-950 text-white font-medium py-2.5 px-4 rounded-lg text-sm transition-all duration-300 transform active:scale-[0.98] shadow-md flex items-center justify-center gap-2">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                Simpan ke Koleksi
+              </button>
+            </form>
+          </div>
+
+          <!-- RIGHT: Tabel Daftar Buku -->
+          <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 py-6 px-5 overflow-hidden flex flex-col h-full">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-3 mb-5">
+              <h3 class="font-display text-lg font-semibold flex items-center gap-2">
+                <span class="p-1.5 bg-slate-100 rounded text-slate-700">
+                  <i data-lucide="table-properties" class="w-4 h-4"></i>
+                </span>
+                Katalog Aktif
+              </h3>
+              <p class="text-xs text-slate-500">Klik tombol hapus untuk menonaktifkan sirkulasi dokumen.</p>
+            </div>
+
+            <!-- Responsive Table -->
+            <div class="overflow-x-auto rounded-lg border border-slate-100">
+              <table class="min-w-full divide-y divide-slate-100 text-sm text-left">
+                <thead class="bg-slate-50 text-xs font-bold uppercase text-slate-500">
+                  <tr>
+                    <th scope="col" class="px-4 py-3.5">Buku</th>
+                    <th scope="col" class="px-4 py-3.5">Kategori</th>
+                    <th scope="col" class="px-4 py-3.5">Tahun</th>
+                    <th scope="col" class="px-4 py-3.5 text-center">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="books-table-body" class="divide-y divide-slate-100 bg-white">
+                  <!-- Dynamic Row insertion -->
+                  <tr>
+                    <td colspan="4" class="px-4 py-8 text-center text-slate-400">Loading data koleksi...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <!-- LIGHTWEIGHT FOOTER -->
+      <footer class="mt-auto bg-slate-100 text-slate-500 text-xs py-5 px-6 border-t border-slate-200 text-center">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+          <p>&copy; 2026 Pustaka Kota. Bagian dari inisiatif literasi digital terpusat warga kota.</p>
+          <div class="flex items-center gap-3 font-semibold text-slate-600">
+            <span>Sistem Operasional Digital</span>
+            <span>&bull;</span>
+            <span>Firestore DB Cloud Vault</span>
+          </div>
+        </div>
+      </footer>
+    </div>
+
+
+    <script>
+      // ==========================================
+      // CONFIGURATION & FALLBACKS
+      // ==========================================
+      const CONFIG_FALLBACK = {
+        apiKey: "AIzaSyCvWaenPUn9Kl5E39SgswNiUrdMCLnpc3g",
+        authDomain: "perpustakaan-umum.firebaseapp.com",
+        projectId: "perpustakaan-umum",
+        storageBucket: "perpustakaan-umum.firebasestorage.app",
+        messagingSenderId: "190678137642",
+        appId: "1:190678137642:web:726152d3e2e8ab923fbc53"
+      };
+
+      // Set Admin Email address (Bootstrapped as the user's specific email)
+      const ADMIN_EMAIL = "ilhammaulanasyahid06@gmail.com";
+
+      // ==========================================
+      // ERROR HANDLER IMPLEMENTATION (MANDATORY REQUIREMENT)
+      // ==========================================
+      const OperationType = {
+        CREATE: 'create',
+        UPDATE: 'update',
+        DELETE: 'delete',
+        LIST: 'list',
+        GET: 'get',
+        WRITE: 'write',
+      };
+
+      function handleFirestoreError(error, operationType, path) {
+        const currentUser = firebase.auth().currentUser;
+        const errInfo = {
+          error: error instanceof Error ? error.message : String(error),
+          operationType: operationType,
+          path: path,
+          authInfo: {
+            userId: currentUser ? currentUser.uid : null,
+            email: currentUser ? currentUser.email : null,
+            emailVerified: currentUser ? currentUser.emailVerified : null,
+            isAnonymous: currentUser ? currentUser.isAnonymous : null,
+            tenantId: currentUser ? currentUser.tenantId : null,
+            providerInfo: currentUser ? currentUser.providerData.map(provider => ({
+              providerId: provider.providerId,
+              email: provider.email,
+            })) : []
+          }
+        };
+        console.error('Firestore Error Payload: ', JSON.stringify(errInfo));
+        showToast(`Gagal: ${error.message || 'Keterbatasan hak akses'}`, 'error');
+        throw new Error(JSON.stringify(errInfo));
+      }
+
+      // ==========================================
+      // STATE MANAGEMENT variables
+      // ==========================================
+      let app = null;
+      let db = null;
+      let auth = null;
+      let currentUser = null;
+      let booksSnapshotData = [];
+      let activeCategory = "Semua";
+      let searchQuery = "";
+      let isViewingAdminPanel = false;
+      let isViewingVerificationScreen = false;
+      let isRegisteringProcess = false;
+      let authMode = "signin"; // 'signin' or 'signup'
+
+      // HTML DOM References
+      const loadingScreen = document.getElementById('loading-screen');
+      const loginView = document.getElementById('login-view');
+      const mainView = document.getElementById('main-view');
+      const verificationView = document.getElementById('verification-view');
+      const verificationUserEmail = document.getElementById('verification-user-email');
+      const btnToLogin = document.getElementById('btn-to-login');
+      const btnGoogleLogin = document.getElementById('btn-google-login');
+      const btnLogout = document.getElementById('btn-logout');
+      const btnAdminPanel = document.getElementById('btn-admin-panel');
+      const txtAdminToggle = document.getElementById('txt-admin-toggle');
+      const bannerHero = document.getElementById('banner-hero');
+      const catalogTabView = document.getElementById('catalog-tab-view');
+      const adminTabView = document.getElementById('admin-tab-view');
+      const userAvatar = document.getElementById('user-avatar');
+      const userName = document.getElementById('user-name');
+      const userEmail = document.getElementById('user-email');
+      const badgeAdmin = document.getElementById('badge-admin');
+      const statTotalBooks = document.getElementById('stat-total-books');
+      const booksCountBadge = document.getElementById('books-count-badge');
+      const booksGrid = document.getElementById('books-grid');
+      const emptyBooksState = document.getElementById('empty-books-state');
+      const inputSearch = document.getElementById('input-search');
+      const categoriesFilterContainer = document.getElementById('categories-filter-container');
+      const btnClearFilters = document.getElementById('btn-clear-filters');
+      const formAddBook = document.getElementById('form-add-book');
+      const booksTableBody = document.getElementById('books-table-body');
+
+      // Categories array
+      const CATEGORIES = ["Semua", "Fiksi", "Sains", "Sejarah", "Pendidikan", "Budaya"];
+
+      // Beautiful custom cover graphics logic depending on Book Title & Category
+      function getBookCoverDetails(category, title) {
+        // Generates background styling gradient
+        let gradientStyle = "from-navy-800 to-navy-950";
+        let detailColor = "text-sky-400";
+        let decorationPattern = "border-sky-500/20";
+        
+        switch(category) {
+          case "Fiksi":
+            gradientStyle = "from-indigo-950 via-purple-950 to-navy-950";
+            detailColor = "text-fuchsia-400";
+            decorationPattern = "border-fuchsia-400/20";
+            break;
+          case "Sains":
+            gradientStyle = "from-teal-950 via-slate-900 to-navy-950";
+            detailColor = "text-emerald-400";
+            decorationPattern = "border-emerald-400/20";
+            break;
+          case "Sejarah":
+            gradientStyle = "from-amber-950 via-stone-900 to-navy-950";
+            detailColor = "text-yellow-500";
+            decorationPattern = "border-yellow-500/20";
+            break;
+          case "Pendidikan":
+            gradientStyle = "from-sky-950 via-blue-950 to-navy-950";
+            detailColor = "text-sky-400";
+            decorationPattern = "border-sky-400/20";
+            break;
+          case "Budaya":
+            gradientStyle = "from-rose-950 via-slate-900 to-navy-950";
+            detailColor = "text-rose-400";
+            decorationPattern = "border-rose-400/20";
+            break;
+        }
+
+        // Generate abstract pattern based on length
+        const decoratorSvg = `<div class="absolute inset-0 opacity-10 flex items-center justify-center p-6 bg-cover bg-center pointer-events-none">
+          <svg class="w-full h-full text-white" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="0.5" />
+            <circle cx="50" cy="50" r="25" stroke="currentColor" stroke-width="0.5" />
+            <line x1="10" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="0.5" />
+            <line x1="50" y1="10" x2="50" y2="90" stroke="currentColor" stroke-width="0.5" />
+          </svg>
+        </div>`;
+
+        return { gradientStyle, detailColor, decoratorSvg };
+      }
+
+      // Default Seed Books Data
+      const SEED_BOOKS = [
+        {
+          title: "Bumi Manusia",
+          author: "Pramoedya Ananta Toer",
+          category: "Fiksi",
+          year: 1980,
+          description: "Kisah epik perjuangan cinta Minke dan Annelies di atas panggung penindasan kolonialisme Hindia Belanda pada masa kebangkitan nasional abad ke-20.",
+          downloadUrl: "https://ia801601.us.archive.org/20/items/bubumanusa/PramoedyaAnantaToerBumiManusia.pdf"
+        },
+        {
+          title: "Sapiens: Riwayat Singkat Umat Manusia",
+          author: "Yuval Noah Harari",
+          category: "Sains",
+          year: 2011,
+          description: "Studi eksploratif tentang bagaimana spesies penjelajah prasejarah Homo Sapiens melangkah mendominasi bumi melalui Revolusi Kognitif, Sains, dan Industri.",
+          downloadUrl: "https://ia802905.us.archive.org/3/items/sapiens-riwayat-singkat/Sapiens%20Riwayat%20Singkat%20Umat%20Manusia%20-%20Yuval%20Noah%20Harari.pdf"
+        },
+        {
+          title: "Nusantara: Sejarah Indonesia",
+          author: "Bernard H.M. Vlekke",
+          category: "Sejarah",
+          year: 1943,
+          description: "Catatan kritis, kronologis, dan akademis mengenai perkembangan politik, sosiologi kepulauan Nusantara dari masa kerajaan kuno hingga masa pergolakan barat.",
+          downloadUrl: "https://ia903102.us.archive.org/15/items/nusantarasejara000vlek/nusantarasejara000vlek.pdf"
+        },
+        {
+          title: "Laskar Pelangi",
+          author: "Andrea Hirata",
+          category: "Pendidikan",
+          year: 2005,
+          description: "Potret keharuan perjuangan tulus sepuluh anak laskar pelangi di tanah Belitung demi meraih mimpi tinggi lewat madrasah penuh rintangan material.",
+          downloadUrl: "https://ia801604.us.archive.org/5/items/lskrpelangyi/AndreaHirataLaskarPelangi.pdf"
+        },
+        {
+          title: "Kebudayaan Jawa",
+          author: "Koentjaraningrat",
+          category: "Budaya",
+          year: 1984,
+          description: "Penelitian mendalam antropologis mengenai siklus adat istiadat, bahasa, tatanan moralitas, upacara keagamaan, serta kesenian adat suku Jawa.",
+          downloadUrl: "https://ia903108.us.archive.org/20/items/antropologijawa_koentjaraningrat_1984/antropologijawa_koentjaraningrat_1984.pdf"
+        },
+        {
+          title: "Cosmos",
+          author: "Carl Sagan",
+          category: "Sains",
+          year: 1980,
+          description: "Karya monumental yang menggabungkan kemegahan jagat raya, astrofisika, perkembangan peradaban bumi, serta petualangan kosmik pemikiran manusia modern.",
+          downloadUrl: "https://ia803204.us.archive.org/28/items/cosmos-carl-sagan-indonesia/Cosmos%20-%20Carl%20Sagan%20%28Indonesia%29.pdf"
+        },
+        {
+          title: "Pedagogi Kaum Tertindas",
+          author: "Paulo Freire",
+          category: "Pendidikan",
+          year: 1968,
+          description: "Teori tajam transformasional pendidikan alternatif pembebasan kesadaran kritis bagi kelas buruh, petani, dan kelompok tersubordinasi.",
+          downloadUrl: "https://ia802905.us.archive.org/18/items/pedagogi-kaum-tertindas-paulo-freire/Pedagogi%20Kaum%2520Tertindas%20-%20Paulo%20Freire.pdf"
+        },
+        {
+          title: "Ronggeng Dukuh Paruk",
+          author: "Ahmad Tohari",
+          category: "Budaya",
+          year: 1982,
+          description: "Pergulatan batin mendebarkan dukuh terpencil yang mempertemukanSrintil, pengabdian mistis tradisi ronggeng, serta badai konflik peristiwa sejarah nasional.",
+          downloadUrl: "https://ia803204.us.archive.org/4/items/ronggeng-dukuh-paruk-trilogi/Ronggeng%20Dukuh%2520Paruk%20%28Trilogi%29%20-%20Ahmad%20Tohari.pdf"
+        }
+      ];
+
+      // ==========================================
+      // TOAST NOTIFICATIONS SERVICE
+      // ==========================================
+      function showToast(message, type = 'success') {
+        const toast = document.createElement('div');
+        toast.className = `flex items-center gap-3 w-full bg-white p-4 rounded-xl shadow-lg border-l-4 transition-all duration-300 transform translate-x-12 opacity-0 pointer-events-auto select-none ${
+          type === 'success' ? 'border-emerald-500' : 'border-rose-500'
+        }`;
+        
+        let iconHtml = '';
+        if (type === 'success') {
+          iconHtml = `<span class="bg-emerald-50 text-emerald-600 p-1.5 rounded-full"><i data-lucide="check" class="w-4 h-4"></i></span>`;
+        } else {
+          iconHtml = `<span class="bg-rose-50 text-rose-600 p-1.5 rounded-full"><i data-lucide="alert-triangle" class="w-4 h-4"></i></span>`;
+        }
+
+        toast.innerHTML = `
+          ${iconHtml}
+          <div class="flex-grow">
+            <p class="text-xs font-semibold text-slate-800 leading-tight">${message}</p>
+          </div>
+          <button class="text-slate-400 hover:text-slate-600 focus:outline-none" onclick="this.parentElement.remove();">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        `;
+
+        const container = document.getElementById('toast-container');
+        container.appendChild(toast);
+        lucide.createIcons();
+
+        // Slide in
+        setTimeout(() => {
+          toast.classList.remove('translate-x-12', 'opacity-0');
+        }, 50);
+
+        // Slide out & auto dismiss
+        setTimeout(() => {
+          toast.classList.add('translate-x-12', 'opacity-0');
+          setTimeout(() => {
+            toast.remove();
+          }, 300);
+        }, 3500);
+      }
+
+      // ==========================================
+      // OFFLINE STORAGE BLUEPRINT (Do NOT use Firestore yet)
+      // ==========================================
+      function getLocalSession() {
+        try {
+          const stored = localStorage.getItem('pustaka_kota_user');
+          if (stored) {
+            return JSON.parse(stored);
+          }
+        } catch (e) {
+          console.error("Local session reading error", e);
+        }
+        return null;
+      }
+
+      function setLocalSession(user) {
+        try {
+          localStorage.setItem('pustaka_kota_user', JSON.stringify(user));
+        } catch (e) {
+          console.error("Local session saving error", e);
+        }
+      }
+
+      function clearLocalSession() {
+        try {
+          localStorage.removeItem('pustaka_kota_user');
+        } catch (e) {
+          console.error("Local session removing error", e);
+        }
+      }
+
+      function getLocalBooks() {
+        try {
+          const stored = localStorage.getItem('pustaka_kota_books');
+          if (stored) {
+            const parsed = JSON.parse(stored);
+            if (parsed && parsed.length > 0) {
+              return parsed;
+            }
+          }
+          // Fallback to seed books if empty or not found
+          localStorage.setItem('pustaka_kota_books', JSON.stringify(SEED_BOOKS));
+          return SEED_BOOKS;
+        } catch (e) {
+          console.error("Local reading error", e);
+        }
+        return SEED_BOOKS;
+      }
+
+      function saveLocalBooks(books) {
+        try {
+          localStorage.setItem('pustaka_kota_books', JSON.stringify(books));
+        } catch (e) {
+          console.error("Local saving error", e);
+        }
+        booksSnapshotData = books;
+        updateStatistics();
+        filterAndRenderBooks();
+      }
+
+      // ==========================================
+      // INITIALIZATION FLOW
+      // ==========================================
+      async function bootstrapApp() {
+        try {
+          // Detect Firebase config injected vs fallback
+          let firebaseConfigObj = CONFIG_FALLBACK;
+          if (window.__FIREBASE_CONFIG__) {
+            firebaseConfigObj = window.__FIREBASE_CONFIG__;
+          } else if (window.firebaseConfig) {
+            firebaseConfigObj = window.firebaseConfig;
+          } else {
+            // Try fetch config file as potential fallback
+            try {
+              const res = await fetch('/firebase-applet-config.json');
+              if (res.ok) {
+                firebaseConfigObj = await res.json();
+                console.log("Loaded Firebase Config dynamically:", firebaseConfigObj.projectId);
+              }
+            } catch (e) {
+              console.warn("Could not load dynamic config, applying static production fallback.");
+            }
+          }
+
+          // Initialize Firebase APP
+          app = firebase.initializeApp(firebaseConfigObj);
+          auth = firebase.auth();
+          try {
+            db = firebase.firestore();
+          } catch(e) {
+            console.warn("Could not load Firestore database:", e);
+          }
+          
+          setupEventListeners();
+          renderCategoryFilters();
+
+          // Monitor Auth Session States
+          auth.onAuthStateChanged(async (user) => {
+            if (user) {
+              currentUser = user;
+              if (isRegisteringProcess) {
+                return;
+              }
+              await handleUserLoggedIn(user);
+            } else {
+              currentUser = null;
+              if (isViewingVerificationScreen) {
+                loadingScreen.classList.add('hidden');
+                return;
+              }
+              handleUserLoggedOut();
+            }
+          });
+
+        } catch (error) {
+          console.error("Initialization failed: ", error);
+          showToast(`Gagal memuat modul inisiasi: ${error.message}`, 'error');
+          loadingScreen.innerHTML = `
+            <div class="text-center p-6 bg-navy-900 rounded-xl max-w-sm border border-rose-500/30">
+              <i data-lucide="shield-alert" class="w-12 h-12 text-rose-500 mx-auto mb-4 animate-bounce"></i>
+              <h3 class="font-display text-xl font-bold mb-2">Kegagalan Sistem</h3>
+              <p class="text-xs text-slate-400 mb-4">${error.message}</p>
+              <button onclick="window.location.reload();" class="bg-white text-slate-900 text-xs px-4 py-2 font-semibold rounded cursor-pointer">Koneksikan Kembali</button>
+            </div>
+          `;
+          lucide.createIcons();
+        }
+      }
+
+      // Set Up Listeners
+      function setupEventListeners() {
+        // Tab switching for Email Authentication
+        const tabSignIn = document.getElementById('tab-signin');
+        const tabSignUp = document.getElementById('tab-signup');
+        const txtSubmitLabel = document.getElementById('txt-submit-label');
+        const formAuth = document.getElementById('form-auth');
+
+        tabSignIn.addEventListener('click', () => {
+          authMode = "signin";
+          tabSignIn.classList.add('border-skyAccent', 'text-skyAccent');
+          tabSignIn.classList.remove('border-transparent', 'text-slate-400');
+          tabSignUp.classList.add('border-transparent', 'text-slate-400');
+          tabSignUp.classList.remove('border-skyAccent', 'text-skyAccent');
+          txtSubmitLabel.innerText = "Masuk Sebagai Anggota";
+        });
+
+        tabSignUp.addEventListener('click', () => {
+          authMode = "signup";
+          tabSignUp.classList.add('border-skyAccent', 'text-skyAccent');
+          tabSignUp.classList.remove('border-transparent', 'text-slate-400');
+          tabSignIn.classList.add('border-transparent', 'text-slate-400');
+          tabSignIn.classList.remove('border-skyAccent', 'text-skyAccent');
+          txtSubmitLabel.innerText = "Daftar Anggota Baru";
+        });
+
+        // Email & Password Sign-In & Sign-Up Submission
+        formAuth.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const email = document.getElementById('auth-email').value.trim();
+          const password = document.getElementById('auth-password').value;
+
+          try {
+            if (authMode === 'signin') {
+              // Enforce password for the designated admin email
+              if (email === ADMIN_EMAIL && password !== 'IlhamBisa123') {
+                showToast("Gagal: Kata sandi salah untuk akun pengelola (Admin).", "error");
+                return;
+              }
+              const userCredential = await auth.signInWithEmailAndPassword(email, password);
+              const user = userCredential.user;
+              if (!user.emailVerified && user.email !== ADMIN_EMAIL) {
+                isViewingVerificationScreen = true;
+                verificationUserEmail.textContent = user.email;
+                
+                loadingScreen.classList.add('hidden');
+                loginView.classList.add('hidden');
+                mainView.classList.add('hidden');
+                verificationView.classList.remove('hidden');
+                
+                await auth.signOut();
+                showToast("Akses diblokir: Silakan verifikasi email Anda terlebih dahulu.", "warning");
+                return;
+              }
+              showToast("Masuk berhasil, Selamat membaca di Pustaka Kota!", "success");
+            } else {
+              // Enforce password for the designated admin email on signup
+              if (email === ADMIN_EMAIL && password !== 'IlhamBisa123') {
+                showToast("Gagal: Pendaftaran Admin harus menggunakan kata sandi 'IlhamBisa123'!", "error");
+                return;
+              }
+              isRegisteringProcess = true;
+              try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                const user = userCredential.user;
+                await user.sendEmailVerification();
+                
+                isViewingVerificationScreen = true;
+                verificationUserEmail.textContent = email;
+                
+                loadingScreen.classList.add('hidden');
+                loginView.classList.add('hidden');
+                mainView.classList.add('hidden');
+                verificationView.classList.remove('hidden');
+                
+                showToast("Pendaftaran berhasil! Silakan periksa kotak masuk email Anda untuk verifikasi.", "success");
+              } finally {
+                isRegisteringProcess = false;
+                await auth.signOut();
+              }
+            }
+          } catch (error) {
+            console.error("Firebase Auth failed:", error);
+            let userFriendlyMsg = error.message;
+            if (error.code === 'auth/user-not-found' || error.message.includes('user-not-found')) {
+              userFriendlyMsg = "Email belum terdaftar. Anda belum terdaftar, silakan daftar dulu.";
+            } else if (error.code === 'auth/invalid-credential' || error.message.includes('INVALID_LOGIN_CREDENTIALS')) {
+              userFriendlyMsg = "Kredensial salah atau email belum terdaftar. Jika Anda belum terdaftar, silakan daftar dulu!";
+            } else if (error.code === 'auth/wrong-password') {
+              userFriendlyMsg = "Kata sandi Anda salah.";
+            } else if (error.code === 'auth/email-already-in-use') {
+              userFriendlyMsg = "Alamat email ini sudah terdaftar sebagai anggota.";
+            } else if (error.code === 'auth/invalid-email') {
+              userFriendlyMsg = "Format alamat email tidak valid.";
+            } else if (error.code === 'auth/weak-password') {
+              userFriendlyMsg = "Kata sandi terlalu lemah (minimal 6 karakter).";
+            }
+            showToast(`Gagal: ${userFriendlyMsg}`, "error");
+          }
+        });
+
+        // Verification Screen "Login" button navigation back to Entry form
+        btnToLogin.addEventListener('click', () => {
+          isViewingVerificationScreen = false;
+          handleUserLoggedOut();
+        });
+
+        // Sign-In Google Click Flow
+        btnGoogleLogin.addEventListener('click', async () => {
+          try {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: 'select_account' });
+            await auth.signInWithPopup(provider);
+            showToast("Masuk berhasil, Selamat membaca di Pustaka Kota!", "success");
+          } catch (error) {
+            console.error("Login popup failed", error);
+            let userFriendlyMsg = error.message;
+            if (error.code === 'auth/unauthorized-domain') {
+              userFriendlyMsg = "Domain ini belum terdaftar di Authorized Domains di Firebase Console Anda. Harap hubungi Pengelola atau gunakan metode Masuk Email.";
+            } else if (error.code === 'auth/popup-closed-by-user') {
+              userFriendlyMsg = "Proses login dibatalkan karena jendela login ditutup.";
+            } else if (error.code === 'auth/operation-not-allowed') {
+              userFriendlyMsg = "Google Auth belum diaktifkan di Console Firebase Anda.";
+            }
+            showToast(`Gagal Google Login: ${userFriendlyMsg}`, 'error');
+          }
+        });
+
+        // Sign-Out user click
+        btnLogout.addEventListener('click', async () => {
+          try {
+            await auth.signOut();
+            showToast("Anda telah keluar dari ruang baca Pustaka Kota.", "success");
+          } catch (error) {
+            console.error("Signout error:", error);
+            handleUserLoggedOut();
+            showToast("Keluar berhasil.", "success");
+          }
+        });
+
+        // Toggle Admin panel view
+        btnAdminPanel.addEventListener('click', () => {
+          toggleAdminView();
+        });
+
+        // Search text input keyup
+        inputSearch.addEventListener('input', (e) => {
+          searchQuery = e.target.value.toLowerCase().trim();
+          filterAndRenderBooks();
+        });
+
+        // Clear filter reset
+        btnClearFilters.addEventListener('click', () => {
+          inputSearch.value = "";
+          searchQuery = "";
+          activeCategory = "Semua";
+          renderCategoryFilters();
+          filterAndRenderBooks();
+        });
+
+        // Action when and admin attempts to submit Book Addition form
+        formAddBook.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!currentUser || currentUser.email !== ADMIN_EMAIL) {
+            showToast("Kesalahan: Anda bukan administrator resmi.", 'error');
+            return;
+          }
+
+          const bookId = 'book_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9);
+          const bookData = {
+            title: document.getElementById('form-title').value.trim(),
+            author: document.getElementById('form-author').value.trim(),
+            category: document.getElementById('form-category').value,
+            year: parseInt(document.getElementById('form-year').value),
+            description: document.getElementById('form-description').value.trim(),
+            downloadUrl: document.getElementById('form-download-url').value.trim(),
+            createdAt: new Date().toISOString()
+          };
+
+          try {
+            if (db) {
+              await db.collection("books").doc(bookId).set(bookData);
+            }
+            const currentBooks = getLocalBooks();
+            currentBooks.unshift({ id: bookId, ...bookData });
+            saveLocalBooks(currentBooks);
+            showToast(`Buku "${bookData.title}" ditambahkan ke katalog.`, 'success');
+            formAddBook.reset();
+          } catch (error) {
+            console.error("Firestore save error:", error);
+            const currentBooks = getLocalBooks();
+            currentBooks.unshift({ id: bookId, ...bookData });
+            saveLocalBooks(currentBooks);
+            showToast(`Buku "${bookData.title}" ditambahkan secara lokal.`, 'success');
+            formAddBook.reset();
+          }
+        });
+      }
+
+      // ==========================================
+      // NAVIGATION & TABS SESSIONS
+      // ==========================================
+      function resetNavigation() {
+        if (isViewingAdminPanel) {
+          logoutAdmin();
+        }
+      }
+
+      window.logoutAdmin = async function() {
+        try {
+          await auth.signOut();
+          showToast("Sesi Admin dihentikan secara aman. Silakan masuk sebagai Anggota.", "success");
+        } catch (error) {
+          console.error("Signout error:", error);
+          handleUserLoggedOut();
+        }
+      };
+
+      function toggleAdminView() {
+        if (!currentUser || currentUser.email !== ADMIN_EMAIL) return;
+
+        isViewingAdminPanel = !isViewingAdminPanel;
+        
+        if (isViewingAdminPanel) {
+          // Open Admin tab
+          adminTabView.classList.remove('hidden');
+          catalogTabView.classList.add('hidden');
+          bannerHero.classList.add('hidden');
+          txtAdminToggle.innerText = "Keluar Admin";
+          btnAdminPanel.classList.add('bg-rose-500/10', 'text-rose-400', 'border-rose-500/20');
+          btnAdminPanel.classList.remove('bg-sky-500/20', 'text-white');
+        } else {
+          // If the admin panel is closed, log out immediately to force returning to the login welcome screen safely
+          logoutAdmin();
+        }
+        lucide.createIcons();
+      }
+
+      // Render Dynamic Category selectors dynamically
+      function renderCategoryFilters() {
+        categoriesFilterContainer.innerHTML = '';
+        CATEGORIES.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-4 py-2 text-xs font-semibold tracking-wide rounded-lg transition-all duration-300 cursor-pointer ${
+            activeCategory === cat 
+            ? 'bg-navy-800 text-white shadow-md' 
+            : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }`;
+          btn.innerText = cat;
+          btn.addEventListener('click', () => {
+            activeCategory = cat;
+            renderCategoryFilters();
+            filterAndRenderBooks();
+          });
+          categoriesFilterContainer.appendChild(btn);
+        });
+      }
+
+      // ==========================================
+      // CONTROLLER CORE HANDLERS
+      // ==========================================
+      async function handleUserLoggedIn(user) {
+        // Block access & show verification screen if not verified
+        if (!user.emailVerified && user.email !== ADMIN_EMAIL) {
+          isViewingVerificationScreen = true;
+          verificationUserEmail.textContent = user.email;
+          
+          loadingScreen.classList.add('hidden');
+          loginView.classList.add('hidden');
+          mainView.classList.add('hidden');
+          verificationView.classList.remove('hidden');
+          
+          await auth.signOut();
+          showToast("Akses diblokir: Silakan verifikasi email Anda terlebih dahulu.", "warning");
+          return;
+        }
+
+        // Email verified - hide verification if visible
+        isViewingVerificationScreen = false;
+        verificationView.classList.add('hidden');
+
+        // Set profile info
+        userAvatar.src = user.photoURL || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop';
+        userName.textContent = user.displayName || 'Relawan Pustaka';
+        userEmail.textContent = user.email || '';
+
+        // Check if current authenticated user has administrative credentials
+        const isAdmin = user.email === ADMIN_EMAIL;
+        
+        if (isAdmin) {
+          badgeAdmin.classList.remove('hidden');
+          btnAdminPanel.classList.remove('hidden');
+          showToast("Akses Pengelola Diaktifkan.", "success");
+        } else {
+          badgeAdmin.classList.add('hidden');
+          btnAdminPanel.classList.add('hidden');
+        }
+
+        // Always reset viewing tabs to start from catalog on a fresh session
+        isViewingAdminPanel = false;
+        adminTabView.classList.add('hidden');
+        catalogTabView.classList.remove('hidden');
+        bannerHero.classList.remove('hidden');
+        txtAdminToggle.innerText = "Panel Admin";
+        btnAdminPanel.classList.remove('bg-sky-500/20', 'text-white');
+
+        // Hide Loading and Login Screen, Display Main Dashboard viewport
+        loadingScreen.classList.add('hidden');
+        loginView.classList.add('hidden');
+        mainView.classList.remove('hidden');
+
+        // Setup real-time listener for "books" collection
+        setupBooksCollectionListener();
+        lucide.createIcons();
+      }
+
+      function handleUserLoggedOut() {
+        // Clear variables
+        currentUser = null;
+        booksSnapshotData = [];
+        
+        // Hide Main Viewport, show Login View screen
+        loadingScreen.classList.add('hidden');
+        mainView.classList.add('hidden');
+        verificationView.classList.add('hidden');
+        loginView.classList.remove('hidden');
+        
+        // Reset Admin View states
+        isViewingAdminPanel = false;
+        txtAdminToggle.innerText = "Panel Admin";
+        btnAdminPanel.classList.add('hidden');
+        btnAdminPanel.classList.remove('bg-sky-500/20', 'text-white');
+
+        // Force reset admin and catalog views back to default
+        adminTabView.classList.add('hidden');
+        catalogTabView.classList.remove('hidden');
+        bannerHero.classList.remove('hidden');
+        
+        lucide.createIcons();
+      }
+
+      // Handle Database OnSnapshot stream monitoring
+      let unsubscribeBooksListener = null;
+
+      function setupBooksCollectionListener() {
+        // Load local storage first for swift zero-latency UI load
+        booksSnapshotData = getLocalBooks();
+        updateStatistics();
+        filterAndRenderBooks();
+
+        if (db) {
+          try {
+            if (unsubscribeBooksListener) {
+              unsubscribeBooksListener();
+            }
+
+            unsubscribeBooksListener = db.collection("books")
+              .orderBy("createdAt", "desc")
+              .onSnapshot((querySnapshot) => {
+                const booksList = [];
+                querySnapshot.forEach((doc) => {
+                  booksList.push({ id: doc.id, ...doc.data() });
+                });
+                
+                // Keep local storage copy updated
+                try {
+                  localStorage.setItem('pustaka_kota_books', JSON.stringify(booksList));
+                } catch(e) {
+                  console.error(e);
+                }
+
+                booksSnapshotData = booksList;
+                updateStatistics();
+                filterAndRenderBooks();
+
+                // Dynamic Database Status: Connected successfully
+                const dbStatusContainer = document.getElementById('database-status');
+                if (dbStatusContainer) {
+                  dbStatusContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-400 justify-center mt-1">
+                      <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>AKTIF
+                    </span>
+                  `;
+                }
+              }, (error) => {
+                console.warn("Firestore listener not ready or rule denied (using local storage fallback):", error);
+                
+                // Dynamic Database Status: Offline / Fallback
+                const dbStatusContainer = document.getElementById('database-status');
+                if (dbStatusContainer) {
+                  dbStatusContainer.innerHTML = `
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-500 justify-center mt-1" title="${error.message || 'Firestore API Disabled or Offline'}">
+                      <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>OFFLINE
+                    </span>
+                  `;
+                }
+              });
+          } catch (err) {
+            console.error("Failed to boot Firestore stream listener:", err);
+          }
+        }
+      }
+
+      // Check and seed 8 books automatically
+      async function seedDatabaseIfEmpty() {
+        // Seeded on local storage initialization sequence automatically
+      }
+
+      // Update statistics
+      function updateStatistics() {
+        statTotalBooks.textContent = booksSnapshotData.length;
+      }
+
+      // Filter local state based on active filter choices
+      function filterAndRenderBooks() {
+        let filtered = booksSnapshotData;
+
+        // Apply Category filter
+        if (activeCategory !== "Semua") {
+          filtered = filtered.filter(b => b.category === activeCategory);
+        }
+
+        // Apply Search query filter (matching title, author, description)
+        if (searchQuery) {
+          filtered = filtered.filter(b => 
+            b.title.toLowerCase().includes(searchQuery) || 
+            b.author.toLowerCase().includes(searchQuery) ||
+            b.description.toLowerCase().includes(searchQuery)
+          );
+        }
+
+        renderCatalogGrid(filtered);
+        renderAdminBooksTable(filtered);
+      }
+
+      // Render book grid inside Catalog
+      function renderCatalogGrid(books) {
+        booksCountBadge.textContent = `Tampil ${books.length} Buku`;
+
+        if (books.length === 0) {
+          booksGrid.classList.add('hidden');
+          emptyBooksState.classList.remove('hidden');
+
+          if (currentUser && currentUser.email === ADMIN_EMAIL) {
+            emptyBooksState.innerHTML = `
+              <span class="p-4 bg-sky-50 text-skyAccent rounded-full mb-4 inline-block">
+                <i data-lucide="file-plus-2" class="w-10 h-10 text-skyAccent animate-bounce"></i>
+              </span>
+              <h3 class="font-semibold text-lg text-slate-800 mb-1">Katalog Masih Kosong</h3>
+              <p class="text-sm text-slate-500 mb-5">Sebagai Admin, Anda dapat menambahkan buku digital ke perpustakaan ini melalui Panel Admin.</p>
+              <button onclick="toggleAdminView();" class="bg-navy-800 hover:bg-navy-950 text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-300 shadow-md transform active:scale-95 cursor-pointer flex items-center gap-2 mx-auto">
+                <i data-lucide="sliders" class="w-4 h-4"></i>
+                <span>Masuk ke Panel Admin</span>
+              </button>
+            `;
+          } else {
+            emptyBooksState.innerHTML = `
+              <span class="p-4 bg-slate-100 text-slate-400 rounded-full mb-4 inline-block">
+                <i data-lucide="package-open" class="w-10 h-10"></i>
+              </span>
+              <h3 class="font-semibold text-lg text-slate-800 mb-1">Koleksi Belum Tersedia</h3>
+              <p class="text-sm text-slate-500 mb-4">Maaf, belum ada koleksi buku digital yang tersedia untuk saat ini.</p>
+              <button id="btn-clear-filters" class="text-xs text-skyAccent font-semibold hover:underline cursor-pointer">Reset Semua Filter</button>
+            `;
+            const btnClr = document.getElementById('btn-clear-filters');
+            if (btnClr) {
+              btnClr.addEventListener('click', () => {
+                inputSearch.value = "";
+                searchQuery = "";
+                activeCategory = "Semua";
+                renderCategoryFilters();
+                filterAndRenderBooks();
+              });
+            }
+          }
+          lucide.createIcons();
+          return;
+        }
+
+        emptyBooksState.classList.add('hidden');
+        booksGrid.classList.remove('hidden');
+        booksGrid.innerHTML = '';
+
+        books.forEach(book => {
+          const cover = getBookCoverDetails(book.category, book.title);
+          
+          const card = document.createElement('div');
+          card.className = "flex flex-col bg-white rounded-2xl overflow-hidden border border-slate-100 hover:border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 group";
+          
+          // Render beautiful simulated book cover vector graphics inside card
+          card.innerHTML = `
+            <div class="relative h-[200px] bg-gradient-to-br ${cover.gradientStyle} p-6 flex flex-col justify-between overflow-hidden text-white select-none">
+              ${cover.decoratorSvg}
+              
+              <!-- Spine detailing simulated -->
+              <div class="absolute left-0 top-0 bottom-0 w-2.5 bg-black/25"></div>
+              
+              <!-- Header tag of category -->
+              <div class="flex justify-between items-start z-10">
+                <span class="text-[10px] uppercase font-bold tracking-widest bg-white/10 px-2 py-1 rounded backdrop-blur-sm border border-white/5">
+                  ${book.category}
+                </span>
+                <span class="text-xs font-mono text-slate-400">
+                  PTK-${book.year}
+                </span>
+              </div>
+              
+              <!-- Center typography -->
+              <div class="text-left z-10 max-w-[90%] md:max-w-none pl-1">
+                <h4 class="font-display text-lg font-bold leading-tight line-clamp-2 select-text" title="${book.title}">${book.title}</h4>
+                <p class="text-xs text-slate-300 mt-1 truncate select-text">${book.author}</p>
+              </div>
+            </div>
+
+            <!-- Content Area of book details -->
+            <div class="p-5 flex-grow flex flex-col justify-between">
+              <div>
+                <p class="text-xs text-slate-400 font-semibold mb-2 flex items-center gap-1">
+                  <i data-lucide="award" class="w-3.5 h-3.5 text-navy-500"></i>
+                  <span>Karya: ${book.author}</span>
+                </p>
+                <p class="text-slate-600 text-xs leading-relaxed line-clamp-3 mb-4 select-text">
+                  ${book.description}
+                </p>
+              </div>
+
+              <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div class="flex flex-col text-left">
+                  <span class="text-[10px] text-slate-400 uppercase tracking-wide">Tahun rilis</span>
+                  <span class="text-xs font-bold text-slate-800">${book.year}</span>
+                </div>
+
+                <!-- Instant Download button -->
+                <button class="flex items-center gap-1.5 bg-navy-800 hover:bg-navy-950 text-white font-semibold py-2 px-3.5 rounded-lg text-xs transition duration-300 cursor-pointer shadow-md transform active:scale-95" onclick="triggerDownload('${book.title}', '${book.downloadUrl}');">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Unduh</span>
+                </button>
+              </div>
+            </div>
+          `;
+          booksGrid.appendChild(card);
+        });
+
+        lucide.createIcons();
+      }
+
+      // Simulate download action triggered
+      function triggerDownload(title, url) {
+        showToast(`Mengunduh dokumen: "${title}"...`, 'success');
+        
+        // Open download link securely in new tab after showing toast notification
+        setTimeout(() => {
+          if (url && url.startsWith('http')) {
+            window.open(url, '_blank', 'noopener,noreferrer');
+          } else {
+            showToast('Peringatan: Link unduh berkas tidak valid.', 'error');
+          }
+        }, 1200);
+      }
+
+      // Render Admin Panel catalog table
+      function renderAdminBooksTable(books) {
+        booksTableBody.innerHTML = '';
+
+        if (books.length === 0) {
+          booksTableBody.innerHTML = `
+            <tr>
+              <td colspan="4" class="px-4 py-8 text-center text-slate-400 text-xs">
+                Tidak ada data buku catalog yang memuaskan kriteria pencarian.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        books.forEach((book, idx) => {
+          const tr = document.createElement('tr');
+          tr.className = "hover:bg-slate-50 transition-colors";
+          
+          tr.innerHTML = `
+            <td class="px-4 py-3.5">
+              <div class="text-sm font-bold text-slate-900 leading-snug">${book.title}</div>
+              <div class="text-xs text-slate-500 flex items-center gap-1">
+                <i data-lucide="user" class="w-3 h-3 text-slate-400"></i>
+                <span>${book.author}</span>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
+                ${book.category}
+              </span>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs font-mono text-slate-600">
+              ${book.year}
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-center">
+              <button class="p-2 text-rose-500 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg transition duration-200 cursor-pointer inline-flex items-center" onclick="confirmDeleteBook('${book.id}', '${book.title}');" title="Hapus Dari Koleksi">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          `;
+          booksTableBody.appendChild(tr);
+        });
+
+        lucide.createIcons();
+      }
+
+      // Confirm and execute book deletion
+      window.confirmDeleteBook = async function(bookId, title) {
+        const checkConfirm = confirm(`Apakah Anda yakin ingin menghapus buku "${title}" dari katalog perpustakaan kota? Tindakan ini tidak dapat dibatalkan.`);
+        
+        if (checkConfirm) {
+          try {
+            if (db) {
+              await db.collection("books").doc(bookId).delete();
+            }
+            const currentBooks = getLocalBooks();
+            const filteredBooks = currentBooks.filter(book => book.id !== bookId);
+            saveLocalBooks(filteredBooks);
+            showToast(`Buku "${title}" berhasil dihapus dari sistem.`, 'success');
+          } catch (error) {
+            console.error("Firestore delete error:", error);
+            const currentBooks = getLocalBooks();
+            const filteredBooks = currentBooks.filter(book => book.id !== bookId);
+            saveLocalBooks(filteredBooks);
+            showToast(`Buku "${title}" dihapus secara lokal.`, 'success');
+          }
+        }
+      }
+
+      // Handle download trigg from window scope
+      window.triggerDownload = triggerDownload;
+
+      // START BOOTSTRAP APP
+      window.onload = bootstrapApp;
+    </script>
+  </body>
+</html>

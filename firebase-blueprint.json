@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "Book": {
+      "title": "Book",
+      "description": "A book record in the digital library",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "The title of the book"
+        },
+        "author": {
+          "type": "string",
+          "description": "The author of the book"
+        },
+        "category": {
+          "type": "string",
+          "description": "The category of the book (e.g., Fiksi, Sains, Sejarah, Pendidikan, Budaya)"
+        },
+        "year": {
+          "type": "number",
+          "description": "The publication year of the book"
+        },
+        "description": {
+          "type": "string",
+          "description": "A brief description/synopsis of the book"
+        },
+        "downloadUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Link to download the book"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "The Firestore server timestamp when the book was added"
+        }
+      },
+      "required": ["title", "author", "category", "year", "description", "downloadUrl", "createdAt"]
+    }
+  },
+  "firestore": {
+    "books/{bookId}": {
+      "schema": "Book",
+      "description": "Collection of books stored in the library"
+    }
+  }
+}

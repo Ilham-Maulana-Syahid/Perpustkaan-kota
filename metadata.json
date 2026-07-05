@@ -1,0 +1,6 @@
+{
+  "name": "Perpustakaan Digital Kota",
+  "description": "Aplikasi perpustakaan digital publik untuk warga kota dengan autentikasi Google, pencarian buku, filter kategori, dan panel pengelola khusus admin.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
